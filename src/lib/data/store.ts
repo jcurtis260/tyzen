@@ -9,7 +9,7 @@ import type { Site } from "@/lib/types/core";
 import type { Quote } from "@/lib/types/quote";
 import type { WorkPlan } from "@/lib/types/plan";
 
-function loadStore(): TyzenStore {
+function loadLocalStore(): TyzenStore {
   if (typeof window === "undefined") return DEFAULT_STORE;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -28,23 +28,96 @@ function loadStore(): TyzenStore {
   }
 }
 
-function saveStore(store: TyzenStore) {
+function saveLocalStore(store: TyzenStore) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+}
+
+function storeHasUserData(store: TyzenStore): boolean {
+  return (
+    store.quotes.length > 0 ||
+    store.plans.length > 0 ||
+    store.sites.length > 1 ||
+    store.certificates.length > 0
+  );
+}
+
+async function loadRemoteStore(): Promise<TyzenStore | null> {
+  const res = await fetch("/api/store", { credentials: "same-origin" });
+  if (!res.ok) return null;
+  const data = (await res.json()) as TyzenStore;
+  return {
+    ...DEFAULT_STORE,
+    ...data,
+    settings: { ...DEFAULT_STORE.settings, ...data.settings },
+    certificates: data.certificates ?? [],
+    certificateSequence: data.certificateSequence ?? 1,
+  };
+}
+
+async function saveRemoteStore(store: TyzenStore): Promise<void> {
+  await fetch("/api/store", {
+    method: "PUT",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(store),
+  });
 }
 
 export function useTyzenStore() {
   const [store, setStore] = useState<TyzenStore>(DEFAULT_STORE);
   const [ready, setReady] = useState(false);
+  const [usingDatabase, setUsingDatabase] = useState(false);
 
   useEffect(() => {
-    setStore(loadStore());
-    setReady(true);
+    let cancelled = false;
+
+    async function init() {
+      const local = loadLocalStore();
+
+      try {
+        const remote = await loadRemoteStore();
+        if (cancelled) return;
+
+        if (remote) {
+          setUsingDatabase(true);
+          if (storeHasUserData(remote)) {
+            setStore(remote);
+            saveLocalStore(remote);
+          } else if (storeHasUserData(local)) {
+            setStore(local);
+            await saveRemoteStore(local);
+          } else {
+            setStore(remote);
+            saveLocalStore(remote);
+          }
+        } else {
+          setStore(local);
+        }
+      } catch {
+        if (!cancelled) setStore(local);
+      } finally {
+        if (!cancelled) setReady(true);
+      }
+    }
+
+    init();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const persist = useCallback((next: TyzenStore) => {
-    setStore(next);
-    saveStore(next);
-  }, []);
+  const persist = useCallback(
+    (next: TyzenStore) => {
+      setStore(next);
+      saveLocalStore(next);
+      if (usingDatabase) {
+        saveRemoteStore(next).catch(() => {
+          /* local cache remains; user can retry via refresh */
+        });
+      }
+    },
+    [usingDatabase]
+  );
 
   const updateSettings = useCallback(
     (settings: Partial<AppSettings>) => {
@@ -144,6 +217,7 @@ export function useTyzenStore() {
   return {
     store,
     ready,
+    usingDatabase,
     updateSettings,
     addSite,
     updateSite,

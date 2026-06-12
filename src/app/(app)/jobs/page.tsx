@@ -45,15 +45,14 @@ export default function JobsPage() {
 
       {store.quotes.length === 0 && store.plans.length === 0 && (
         <Card padding="sm" className="border-warning/30 bg-warning/5">
-          <p className="text-sm font-medium text-foreground">No data on this device</p>
+          <p className="text-sm font-medium text-foreground">No jobs yet</p>
           <p className="mt-1 text-sm text-muted">
-            Quotes and plans are saved in this browser only. On your computer, go to{" "}
-            <strong>Settings → Sync data → Export</strong>, then import the file here on your
-            phone.
+            Create a quote on desktop, move it through planning, and set job dates — they will
+            appear here when you are signed in to the same account with the database connected.
           </p>
-          <Link href="/settings" className="mt-3 inline-block">
+          <Link href="/quotes" className="mt-3 inline-block">
             <Button variant="secondary" size="sm">
-              Open settings to import
+              View quotes
             </Button>
           </Link>
         </Card>

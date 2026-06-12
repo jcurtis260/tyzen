@@ -11,7 +11,7 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.includes(".");
 
-  const session = request.cookies.get(SESSION_COOKIE)?.value === "1";
+  const session = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
 
   if (!session && !isPublic) {
     const loginUrl = new URL("/login", request.url);

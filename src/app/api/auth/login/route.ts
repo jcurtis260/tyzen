@@ -16,6 +16,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: 401 });
   }
 
-  const response = NextResponse.json({ ok: true });
-  return attachSessionCookie(response);
+  const response = NextResponse.json({
+    ok: true,
+    user: result.user
+      ? {
+          id: result.user.id,
+          email: result.user.email,
+          displayName: result.user.displayName,
+          lastLoginAt: result.user.lastLoginAt,
+        }
+      : undefined,
+  });
+  return attachSessionCookie(response, result.userId);
 }

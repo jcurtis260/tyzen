@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { useTyzenStore } from "@/lib/data/store";
 import { downloadStoreBackup, parseImportedStore } from "@/lib/data/sync";
@@ -28,41 +29,54 @@ export default function SettingsPage() {
         description="Company details for PDF quotes, quoting defaults, and service modules."
       />
 
-      <Card className="mb-8">
-        <CardHeader
-          title="Sync data between devices"
-          description="Quotes and plans are stored in this browser. Export on your computer, then import on your phone to see the same work."
-        />
-        <div className="flex flex-wrap gap-3">
-          <Button type="button" variant="secondary" onClick={() => downloadStoreBackup(store)}>
-            Export backup
-          </Button>
-          <Button type="button" onClick={() => importRef.current?.click()}>
-            Import backup
-          </Button>
-          <input
-            ref={importRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              try {
-                const text = await file.text();
-                replaceStore(parseImportedStore(text));
-                setSyncMessage("Data imported successfully. Open Jobs or Quotes to continue.");
-              } catch {
-                setSyncMessage("Could not import file. Check it is a Tyzen backup.");
-              }
-              e.target.value = "";
-            }}
+      <div className="mb-8 grid gap-6 sm:grid-cols-2">
+        <Card>
+          <CardHeader
+            title="Users"
+            description="Manage team logins, passwords, and view last sign-in times."
           />
-        </div>
-        {syncMessage && (
-          <p className="mt-3 text-sm text-muted">{syncMessage}</p>
-        )}
-      </Card>
+          <Link href="/settings/users">
+            <Button variant="secondary">Manage users</Button>
+          </Link>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Backup & restore"
+            description="Quotes, plans, jobs, and settings save to the database automatically. Use backup files for exports or migration."
+          />
+          <div className="flex flex-wrap gap-3">
+            <Button type="button" variant="secondary" onClick={() => downloadStoreBackup(store)}>
+              Export backup
+            </Button>
+            <Button type="button" onClick={() => importRef.current?.click()}>
+              Import backup
+            </Button>
+          </div>
+        </Card>
+      </div>
+
+      <input
+        ref={importRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            const text = await file.text();
+            replaceStore(parseImportedStore(text));
+            setSyncMessage("Data imported successfully. Open Jobs or Quotes to continue.");
+          } catch {
+            setSyncMessage("Could not import file. Check it is a Tyzen backup.");
+          }
+          e.target.value = "";
+        }}
+      />
+      {syncMessage && (
+        <p className="mb-8 text-sm text-muted">{syncMessage}</p>
+      )}
 
       <div className="mb-8 grid gap-6 lg:grid-cols-2">
         <Card>

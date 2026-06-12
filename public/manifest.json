@@ -1,0 +1,11 @@
+{
+  "name": "Tyzen Operations",
+  "short_name": "Tyzen",
+  "description": "UK field operations — quote, plan, certify",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f0f2f6",
+  "theme_color": "#1d4ed8",
+  "lang": "en-GB",
+  "orientation": "any"
+}

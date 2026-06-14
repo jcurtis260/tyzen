@@ -344,7 +344,7 @@ export async function saveStoreToDb(store: TyzenStore): Promise<void> {
         created_at, updated_at
       ) values (
         ${quote.id}, ${quote.quoteNumber}, ${quote.siteId}, ${quote.status},
-        ${JSON.stringify(quote.sections)}::jsonb,
+        ${quote.sections},
         ${quote.subtotalExVat}, ${quote.vatAmount}, ${quote.totalIncVat},
         ${quote.validityDays}, ${quote.validUntil},
         ${quote.termsAndConditions ?? null}, ${quote.clientNotes ?? null},
@@ -379,9 +379,9 @@ export async function saveStoreToDb(store: TyzenStore): Promise<void> {
           ${job.scheduledDate ?? null}, ${job.scheduledStartTime ?? null},
           ${job.estimatedDurationMinutes ?? null}, ${job.assignedTo ?? null},
           ${job.accessRequirements ?? null}, ${job.ramsDocumentUrl ?? null},
-          ${JSON.stringify(job.quotedLineItemIds)}::jsonb,
-          ${JSON.stringify(job.requiredCertificateTypes)}::jsonb,
-          ${JSON.stringify(job.fieldData ?? {})}::jsonb,
+          ${JSON.stringify(job.quotedLineItemIds)},
+          ${JSON.stringify(job.requiredCertificateTypes)},
+          ${job.fieldData ?? {}},
           ${job.wizardStep ?? null}, ${job.completedAt ?? null}, now()
         )
       `;
@@ -397,7 +397,7 @@ export async function saveStoreToDb(store: TyzenStore): Promise<void> {
       ) values (
         ${cert.id}, ${cert.certificateNumber}, ${cert.jobId}, ${cert.planId},
         ${cert.moduleId}, ${cert.typeId}, ${cert.status},
-        ${JSON.stringify(cert.payload)}::jsonb, ${cert.pdfUrl ?? null},
+        ${JSON.stringify(cert.payload)}, ${cert.pdfUrl ?? null},
         ${cert.issuedAt ?? null}, ${cert.clientSignatoryName ?? null},
         ${cert.clientSignatureUrl ?? null}, ${cert.engineerSignatoryName ?? null},
         ${cert.engineerSignatureUrl ?? null}, ${cert.voidReason ?? null}

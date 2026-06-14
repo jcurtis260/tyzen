@@ -19,13 +19,19 @@ if (!url) {
 
 const sql = neon(url);
 
+/** Run a SQL file — strips comment lines, does not drop statements that follow a header comment */
 async function runSqlFile(relativePath) {
   const path = resolve(process.cwd(), relativePath);
   const content = readFileSync(path, "utf8");
-  const statements = content
+  const withoutComments = content
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("--"))
+    .join("\n");
+
+  const statements = withoutComments
     .split(";")
     .map((s) => s.trim())
-    .filter((s) => s.length > 0 && !s.startsWith("--"));
+    .filter(Boolean);
 
   for (const statement of statements) {
     await sql.query(statement);

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTyzenStore } from "@/lib/data/store";
 import { downloadStoreBackup, parseImportedStore } from "@/lib/data/sync";
 import { getAllModules } from "@/modules/registry";
@@ -13,10 +13,22 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
 export default function SettingsPage() {
-  const { store, ready, updateSettings, replaceStore } = useTyzenStore();
+  const { store, ready, usingDatabase, dbError, updateSettings, replaceStore } = useTyzenStore();
   const modules = getAllModules();
   const importRef = useRef<HTMLInputElement>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [dbStatus, setDbStatus] = useState<{
+    connected?: boolean;
+    counts?: { sites: number; quotes: number; plans: number };
+    message?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/store/status", { credentials: "same-origin" })
+      .then((r) => r.json())
+      .then(setDbStatus)
+      .catch(() => setDbStatus({ connected: false, message: "Could not check database" }));
+  }, [usingDatabase, store.quotes.length]);
 
   if (!ready) {
     return <div className="flex h-40 items-center justify-center text-muted">Loading…</div>;
@@ -28,6 +40,30 @@ export default function SettingsPage() {
         title="Settings"
         description="Company details for PDF quotes, quoting defaults, and service modules."
       />
+
+      {(dbError || dbStatus) && (
+        <Card
+          padding="sm"
+          className={`mb-8 ${
+            usingDatabase && dbStatus?.connected
+              ? "border-success/30 bg-success/5"
+              : "border-warning/30 bg-warning/5"
+          }`}
+        >
+          <p className="text-sm font-medium text-foreground">
+            {usingDatabase && dbStatus?.connected
+              ? "Database connected"
+              : "Database not syncing"}
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            {dbError ??
+              (dbStatus?.connected
+                ? `Stored in Neon: ${dbStatus.counts?.quotes ?? 0} quote(s), ${dbStatus.counts?.plans ?? 0} plan(s), ${dbStatus.counts?.sites ?? 0} site(s).`
+                : dbStatus?.message ??
+                  "Set DATABASE_URL on Vercel and redeploy.")}
+          </p>
+        </Card>
+      )}
 
       <div className="mb-8 grid gap-6 sm:grid-cols-2">
         <Card>

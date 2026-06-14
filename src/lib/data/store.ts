@@ -41,60 +41,78 @@ function storeHasUserData(store: TyzenStore): boolean {
   );
 }
 
-async function loadRemoteStore(): Promise<TyzenStore | null> {
+async function loadRemoteStore(): Promise<{ store: TyzenStore | null; available: boolean }> {
   const res = await fetch("/api/store", { credentials: "same-origin" });
-  if (!res.ok) return null;
+  if (res.status === 503) return { store: null, available: false };
+  if (!res.ok) return { store: null, available: false };
   const data = (await res.json()) as TyzenStore;
   return {
-    ...DEFAULT_STORE,
-    ...data,
-    settings: { ...DEFAULT_STORE.settings, ...data.settings },
-    certificates: data.certificates ?? [],
-    certificateSequence: data.certificateSequence ?? 1,
+    available: true,
+    store: {
+      ...DEFAULT_STORE,
+      ...data,
+      settings: { ...DEFAULT_STORE.settings, ...data.settings },
+      certificates: data.certificates ?? [],
+      certificateSequence: data.certificateSequence ?? 1,
+    },
   };
 }
 
-async function saveRemoteStore(store: TyzenStore): Promise<void> {
-  await fetch("/api/store", {
+async function saveRemoteStore(store: TyzenStore): Promise<boolean> {
+  const res = await fetch("/api/store", {
     method: "PUT",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(store),
   });
+  return res.ok;
 }
 
 export function useTyzenStore() {
   const [store, setStore] = useState<TyzenStore>(DEFAULT_STORE);
   const [ready, setReady] = useState(false);
   const [usingDatabase, setUsingDatabase] = useState(false);
+  const [dbError, setDbError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     async function init() {
       const local = loadLocalStore();
+      setDbError(null);
 
       try {
-        const remote = await loadRemoteStore();
+        const { store: remote, available } = await loadRemoteStore();
         if (cancelled) return;
 
-        if (remote) {
+        if (available && remote) {
           setUsingDatabase(true);
+
+          let merged = remote;
           if (storeHasUserData(remote)) {
-            setStore(remote);
-            saveLocalStore(remote);
+            merged = remote;
           } else if (storeHasUserData(local)) {
-            setStore(local);
-            await saveRemoteStore(local);
-          } else {
-            setStore(remote);
-            saveLocalStore(remote);
+            merged = local;
+            const saved = await saveRemoteStore(local);
+            if (!saved) {
+              setDbError("Could not sync local data to the database.");
+            }
           }
+
+          setStore(merged);
+          saveLocalStore(merged);
         } else {
+          setUsingDatabase(false);
           setStore(local);
+          if (!available) {
+            setDbError("Database not connected — saving in this browser only.");
+          }
         }
       } catch {
-        if (!cancelled) setStore(local);
+        if (!cancelled) {
+          setStore(local);
+          setDbError("Could not load from database.");
+        }
       } finally {
         if (!cancelled) setReady(true);
       }
@@ -106,18 +124,19 @@ export function useTyzenStore() {
     };
   }, []);
 
-  const persist = useCallback(
-    (next: TyzenStore) => {
-      setStore(next);
-      saveLocalStore(next);
-      if (usingDatabase) {
-        saveRemoteStore(next).catch(() => {
-          /* local cache remains; user can retry via refresh */
-        });
+  const persist = useCallback((next: TyzenStore) => {
+    setStore(next);
+    saveLocalStore(next);
+
+    saveRemoteStore(next).then((ok) => {
+      if (ok) {
+        setUsingDatabase(true);
+        setDbError(null);
+      } else {
+        setDbError("Changes saved locally but failed to sync to the database.");
       }
-    },
-    [usingDatabase]
-  );
+    });
+  }, []);
 
   const updateSettings = useCallback(
     (settings: Partial<AppSettings>) => {
@@ -218,6 +237,7 @@ export function useTyzenStore() {
     store,
     ready,
     usingDatabase,
+    dbError,
     updateSettings,
     addSite,
     updateSite,

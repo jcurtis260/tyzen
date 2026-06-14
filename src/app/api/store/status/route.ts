@@ -4,6 +4,9 @@ import { isDatabaseConfigured } from "@/lib/db/url";
 import { getSql } from "@/lib/db/client";
 import { ensureTyzenSchema } from "@/lib/db/schema";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function GET() {
   const configured = isDatabaseConfigured();
 

@@ -296,7 +296,7 @@ export async function saveStoreToDb(store: TyzenStore): Promise<void> {
 
   await sql`
     insert into tyzen_settings (id, payload, updated_at)
-    values (${SETTINGS_ID}, ${JSON.stringify(store.settings)}::jsonb, now())
+    values (${SETTINGS_ID}, ${store.settings}, now())
     on conflict (id) do update set payload = excluded.payload, updated_at = now()
   `;
 

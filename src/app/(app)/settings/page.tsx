@@ -13,7 +13,15 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
 export default function SettingsPage() {
-  const { store, ready, usingDatabase, dbError, updateSettings, replaceStore } = useTyzenStore();
+  const {
+    store,
+    ready,
+    usingDatabase,
+    dbError,
+    refreshFromDatabase,
+    updateSettings,
+    replaceStore,
+  } = useTyzenStore();
   const modules = getAllModules();
   const importRef = useRef<HTMLInputElement>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
@@ -24,7 +32,7 @@ export default function SettingsPage() {
   } | null>(null);
 
   useEffect(() => {
-    fetch("/api/store/status", { credentials: "same-origin" })
+    fetch("/api/store/status", { credentials: "same-origin", cache: "no-store" })
       .then((r) => r.json())
       .then(setDbStatus)
       .catch(() => setDbStatus({ connected: false, message: "Could not check database" }));
@@ -62,6 +70,15 @@ export default function SettingsPage() {
                 : dbStatus?.message ??
                   "Set DATABASE_URL on Vercel and redeploy.")}
           </p>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="mt-3"
+            onClick={() => refreshFromDatabase()}
+          >
+            Refresh from database
+          </Button>
         </Card>
       )}
 
